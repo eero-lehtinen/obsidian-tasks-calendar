@@ -31,7 +31,7 @@ export interface RecurrenceValidation {
 }
 
 const TASK_LINE_PATTERN = /^([\s\t>]*(?:[-*+]|\d+[.)])\s+)\[(.)\]\s*(.*?)(\s*)$/u;
-const DUE_PATTERN = /(?:^|\s)📅\s*(\d{4}-\d{2}-\d{2})(?=\s|$)/u;
+const DUE_PATTERN = /(?:^|\s|(?<=\]\]|\)))📅\s*(\d{4}-\d{2}-\d{2})(?=\s|$)/u;
 const DONE_PATTERN = /(?:^|\s)✅\s*(\d{4}-\d{2}-\d{2})(?=\s|$)/u;
 const COMPLETION_TIME_PATTERN = /(?:^|\s)🕒\s*(\d{2}:\d{2})(?=\s|$)/u;
 const RECURRENCE_PATTERN = /(?:^|\s)🔁\s*([^🛫⏳📅➕✅❌🏁]+?)(?=\s+(?:🛫|⏳|📅|➕|✅|❌|🏁|🆔|⛔)|\s+\^[\w-]+$|$)/u;

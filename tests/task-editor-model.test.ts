@@ -40,6 +40,15 @@ describe("task editor model", () => {
     expect(parseTaskDate("", true, monday)).toEqual({ dateKey: null, error: null });
   });
 
+  it.each(["Lue [[BWFHTC Chapters 1-3.pdf]]", "Read [the docs](https://example.com)"])(
+    "extracts a due date immediately after a link in %s",
+    (description) => {
+      const model = taskEditorModelFromLine(`- [ ] ${description}📅 2026-12-01`);
+      expect(model).toMatchObject({ description, due: "2026-12-01" });
+      expect(taskLineFromEditorModel(model)).toBe(`- [ ] ${description} 📅 2026-12-01`);
+    },
+  );
+
   it("labels only today's and yesterday's completion dates", () => {
     const referenceDate = new Date(2026, 7, 20, 12);
 
