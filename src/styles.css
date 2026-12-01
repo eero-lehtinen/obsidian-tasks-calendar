@@ -1378,20 +1378,88 @@
   visibility: hidden;
 }
 
-.tasks-calendar-editor-description textarea {
+.tasks-calendar-editor-description-editing {
   position: absolute;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+}
+
+.tasks-calendar-editor-description-editing textarea,
+.tasks-calendar-editor-link-highlights {
   box-sizing: border-box;
   min-height: 0;
+  margin: 0;
   padding: 5px 7px;
   border: 1px solid var(--background-modifier-border-focus);
   border-radius: var(--radius-s);
-  resize: none;
   overflow: hidden;
-  background: var(--background-secondary);
   font-family: var(--font-interface);
   font-size: var(--font-ui-large);
   font-weight: var(--font-normal);
+  font-kerning: none;
   line-height: 1.5;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.tasks-calendar-editor-description-editing textarea,
+.tasks-calendar-editor-description-editing textarea:focus {
+  position: relative;
+  display: block;
+  width: 100%;
+  background: transparent;
+  resize: none;
+}
+
+.tasks-calendar-editor-link-highlights {
+  position: absolute;
+  inset: 0;
+  border-color: transparent;
+  color: transparent;
+  pointer-events: none;
+}
+
+.tasks-calendar-editor-link-highlight {
+  text-decoration: underline var(--link-color) 1px;
+  text-underline-offset: 0.18em;
+}
+
+.tasks-calendar-editor-link-highlight.is-external {
+  text-decoration-color: var(--link-external-color);
+}
+
+.tasks-calendar-editor-link-suggestions {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  box-shadow: var(--shadow-s);
+  color: var(--text-normal);
+}
+
+.tasks-calendar-editor-link-option {
+  padding: 5px 8px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.tasks-calendar-editor-link-option:hover,
+.tasks-calendar-editor-link-option[aria-selected="true"] {
+  background: var(--background-modifier-hover);
+}
+
+.tasks-calendar-editor-link-path {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
 }
 
 .tasks-calendar-editor-details {

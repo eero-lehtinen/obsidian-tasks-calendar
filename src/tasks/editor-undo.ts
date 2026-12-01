@@ -59,11 +59,11 @@ export function registerEditorUndo(
       model.status = state.values.status;
       model.priority = state.values.priority;
       metadata.restoreState(state.values);
-      description.dispatchEvent(new Event("input", { bubbles: true }));
       textFields.forEach((field, index) => {
         const selection = state.selections[index];
         if (selection) field.setSelectionRange(selection.start, selection.end, selection.direction);
       });
+      description.dispatchEvent(new Event("input", { bubbles: true }));
     } finally {
       restoring = false;
     }

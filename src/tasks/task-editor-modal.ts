@@ -2,6 +2,8 @@ import { type App, Modal, setIcon } from "obsidian";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { sourceOffsetAtRenderedPosition, type TaskTextPosition } from "./editor-caret";
+import { updateLinkHighlights } from "./editor-link-highlights";
+import { addLinkSuggestions } from "./editor-link-suggest";
 import { addTaskMetadata } from "./editor-metadata";
 import { TaskEditorPreview } from "./editor-preview";
 import { registerEditorUndo } from "./editor-undo";
@@ -16,8 +18,8 @@ import {
 interface TaskEditorOptions {
   mode: "create" | "edit";
   completedOpacity: number;
+  sourcePath: string;
   source?: {
-    path: string;
     line: number;
     open: () => Promise<void>;
     delete: () => Promise<boolean>;
@@ -35,6 +37,7 @@ class TaskEditorModal extends Modal {
   private settled = false;
   private descriptionPreviewRoot: Root | undefined;
   private disposeMetadata: (() => void) | undefined;
+  private disposeLinkSuggestions: (() => void) | undefined;
 
   constructor(
     app: App,
@@ -108,6 +111,8 @@ class TaskEditorModal extends Modal {
   }
 
   override onClose(): void {
+    this.disposeLinkSuggestions?.();
+    this.disposeLinkSuggestions = undefined;
     this.disposeMetadata?.();
     this.disposeMetadata = undefined;
     this.descriptionPreviewRoot?.unmount();
@@ -123,8 +128,13 @@ class TaskEditorModal extends Modal {
     });
     const taskPreview = preview.createDiv();
     this.descriptionPreviewRoot = createRoot(taskPreview);
-    const sourcePath = this.options.source?.path ?? "";
-    const input = section.createEl("textarea", {
+    const sourcePath = this.options.sourcePath;
+    const editing = section.createDiv({ cls: "tasks-calendar-editor-description-editing" });
+    const highlights = editing.createDiv({
+      cls: "tasks-calendar-editor-link-highlights",
+      attr: { "aria-hidden": "true" },
+    });
+    const input = editing.createEl("textarea", {
       attr: {
         "aria-label": "Task description",
         id: "tasks-calendar-editor-description",
@@ -136,12 +146,12 @@ class TaskEditorModal extends Modal {
     input.value = this.model.description;
     const resizeInput = (): void => {
       const title = preview.querySelector<HTMLElement>(".tasks-calendar-task-title");
-      if (!title || input.hidden) return;
+      if (!title || editing.hidden) return;
       const sectionRect = section.getBoundingClientRect();
       const titleRect = title.getBoundingClientRect();
-      input.style.left = `${titleRect.left - sectionRect.left}px`;
-      input.style.top = `${titleRect.top - sectionRect.top}px`;
-      input.style.width = `${titleRect.width}px`;
+      editing.style.left = `${titleRect.left - sectionRect.left}px`;
+      editing.style.top = `${titleRect.top - sectionRect.top}px`;
+      editing.style.width = `${titleRect.width}px`;
       input.style.height = "0px";
       const border =
         parseFloat(getComputedStyle(input).borderTopWidth) + parseFloat(getComputedStyle(input).borderBottomWidth);
@@ -155,19 +165,27 @@ class TaskEditorModal extends Modal {
         if (section.isConnected) window.requestAnimationFrame(() => beginEditing(position));
         return;
       }
-      input.hidden = false;
+      editing.hidden = false;
       preview.addClass("is-editing");
       title.setAttribute("aria-hidden", "true");
       title.tabIndex = -1;
       resizeInput();
+      updateLinkHighlights(highlights, this.app, sourcePath, input.value);
       input.focus({ preventScroll: true });
       const offset = position ? sourceOffsetAtRenderedPosition(input.value, position) : input.value.length;
       input.setSelectionRange(offset, offset);
     };
-    input.hidden = true;
-    input.addEventListener("input", resizeInput);
+    editing.hidden = true;
+    input.addEventListener("input", () => {
+      resizeInput();
+      updateLinkHighlights(highlights, this.app, sourcePath, input.value);
+    });
+    input.addEventListener("scroll", () => {
+      highlights.scrollTop = input.scrollTop;
+      highlights.scrollLeft = input.scrollLeft;
+    });
     input.addEventListener("blur", () => {
-      input.hidden = true;
+      editing.hidden = true;
       preview.removeClass("is-editing");
       const title = preview.querySelector<HTMLElement>(".tasks-calendar-task-title");
       if (title) {
@@ -205,8 +223,9 @@ class TaskEditorModal extends Modal {
     form.addEventListener("change", updatePreview);
     updatePreview();
     if (this.options.mode === "create") window.setTimeout(beginEditing, 0);
+    this.disposeLinkSuggestions = addLinkSuggestions(input, this.app, sourcePath);
     input.addEventListener("keydown", (event) => {
-      if (event.isComposing) return;
+      if (event.defaultPrevented || event.isComposing) return;
       if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         input.blur();
@@ -233,13 +252,14 @@ class TaskEditorModal extends Modal {
   private addSourceLink(parent: HTMLElement): void {
     const source = this.options.source;
     if (!source) return;
+    const { sourcePath } = this.options;
 
     const sourceLink = parent.createEl("a", {
-      attr: { "aria-label": `Open ${source.path} at line ${source.line}`, href: "#" },
+      attr: { "aria-label": `Open ${sourcePath} at line ${source.line}`, href: "#" },
       cls: "tasks-calendar-editor-source",
     });
     setIcon(sourceLink, "file-text");
-    sourceLink.createSpan({ text: `${source.path} · line ${source.line}` });
+    sourceLink.createSpan({ text: `${sourcePath} · line ${source.line}` });
     sourceLink.addEventListener("click", (event) => {
       event.preventDefault();
       this.close();

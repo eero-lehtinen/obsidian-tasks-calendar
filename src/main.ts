@@ -164,8 +164,8 @@ export default class TasksCalendarPlugin extends Plugin {
       const replacement = await openTaskEditor(this.app, task.raw, {
         mode: "edit",
         completedOpacity: this.settings.completedOpacity,
+        sourcePath: task.path,
         source: {
-          path: task.path,
           line: task.line + 1,
           open: () => this.openTask(task),
           delete: () => this.deleteTask(task),
@@ -227,15 +227,16 @@ export default class TasksCalendarPlugin extends Plugin {
     }
 
     try {
-      const taskLine = await openTaskEditor(this.app, `- [ ] 📅 ${date}`, {
-        mode: "create",
-        completedOpacity: this.settings.completedOpacity,
-      });
-      if (!taskLine) return;
-      const datedTaskLine = rescheduleTaskLine(taskLine, "due", date);
       const path = normalizePath(
         configuredPath.toLowerCase().endsWith(".md") ? configuredPath : `${configuredPath}.md`,
       );
+      const taskLine = await openTaskEditor(this.app, `- [ ] 📅 ${date}`, {
+        mode: "create",
+        completedOpacity: this.settings.completedOpacity,
+        sourcePath: path,
+      });
+      if (!taskLine) return;
+      const datedTaskLine = rescheduleTaskLine(taskLine, "due", date);
       await this.addTaskLineToTop(path, datedTaskLine);
       new Notice(`Created task in ${path}.`);
     } catch (error) {

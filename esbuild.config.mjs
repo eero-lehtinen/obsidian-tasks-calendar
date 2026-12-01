@@ -11,6 +11,7 @@ const buildOptions = {
     styles: "src/styles.css",
   },
   bundle: true,
+  // Bundle the task link parser's @lezer/common and @lezer/highlight for older Obsidian versions.
   external: [
     "obsidian",
     "electron",
@@ -22,8 +23,6 @@ const buildOptions = {
     "@codemirror/search",
     "@codemirror/state",
     "@codemirror/view",
-    "@lezer/common",
-    "@lezer/highlight",
     "@lezer/lr",
   ],
   platform: "browser",
